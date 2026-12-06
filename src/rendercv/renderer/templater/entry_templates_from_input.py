@@ -1,8 +1,11 @@
 import re
 import textwrap
+from collections.abc import Iterable
 from datetime import date as Date
+from typing import TypeGuard
 
 from rendercv.exception import RenderCVInternalError
+from rendercv.schema.models.cv.entries.bases.entry import BaseEntry
 from rendercv.schema.models.cv.entries.publication import PublicationEntry
 from rendercv.schema.models.cv.section import Entry
 from rendercv.schema.models.design.classic_theme import Templates
@@ -120,6 +123,8 @@ def render_entry_templates[EntryType: Entry](
     if isinstance(entry, str) or not hasattr(templates, entry.entry_type_in_snake_case):
         # It's a TextEntry, or an entry type without templates. Return it as is:
         return entry
+    if not isinstance(entry, BaseEntry):
+        raise RenderCVInternalError("Entry model does not inherit from BaseEntry.")
 
     entry_templates: dict[str, str] = getattr(
         templates, entry.entry_type_in_snake_case
@@ -145,67 +150,83 @@ def render_entry_templates[EntryType: Entry](
             for key, template in entry_templates.items()
         }
 
-    # Handle special placeholders:
-    if "HIGHLIGHTS" in entry_fields:
-        highlights = getattr(entry, "highlights", None)
-        if highlights is None:
-            raise RenderCVInternalError("HIGHLIGHTS in fields but highlights is None")
+    # Handle special placeholders. An extra key may be named like a field that other
+    # entry types process specially (`highlights` in a OneLineEntry, `doi` in an
+    # ExperienceEntry); it is processed the same way where its value allows it, and
+    # is text otherwise:
+    highlights = getattr(entry, "highlights", None)
+    if (
+        "HIGHLIGHTS" in entry_fields
+        and highlights is None
+        and "highlights" not in (entry.model_extra or {})
+    ):
+        raise RenderCVInternalError("HIGHLIGHTS in fields but highlights is None")
+    if "HIGHLIGHTS" in entry_fields and is_text_or_texts(highlights):
         entry_fields["HIGHLIGHTS"] = process_highlights(highlights)
 
-    if "AUTHORS" in entry_fields:
-        authors = getattr(entry, "authors", None)
-        if authors is None:
-            raise RenderCVInternalError("AUTHORS in fields but authors is None")
+    authors = getattr(entry, "authors", None)
+    if (
+        "AUTHORS" in entry_fields
+        and authors is None
+        and "authors" not in (entry.model_extra or {})
+    ):
+        raise RenderCVInternalError("AUTHORS in fields but authors is None")
+    if "AUTHORS" in entry_fields and is_text_or_texts(authors):
         entry_fields["AUTHORS"] = process_authors(authors)
 
-    if (
-        "DATE" in entry_fields
-        or "START_DATE" in entry_fields
-        or "END_DATE" in entry_fields
-    ):
-        entry_fields["DATE"] = process_date(
-            date=getattr(entry, "date", None),
-            start_date=getattr(entry, "start_date", None),
-            end_date=getattr(entry, "end_date", None),
-            locale=locale,
-            show_time_span=show_time_span,
-            current_date=current_date,
-            single_date_template=templates.single_date,
-            date_range_template=templates.date_range,
-            time_span_template=templates.time_span,
-        )
+    date_fields = {"DATE", "START_DATE", "END_DATE"} & entry_fields.keys()
+    fields_before_dates = dict(entry_fields)
+    try:
+        if date_fields:
+            entry_fields["DATE"] = process_date(
+                date=getattr(entry, "date", None),
+                start_date=getattr(entry, "start_date", None),
+                end_date=getattr(entry, "end_date", None),
+                locale=locale,
+                show_time_span=show_time_span,
+                current_date=current_date,
+                single_date_template=templates.single_date,
+                date_range_template=templates.date_range,
+                time_span_template=templates.time_span,
+            )
 
-    if "START_DATE" in entry_fields:
-        start_date = getattr(entry, "start_date", None)
-        if start_date is None:
-            raise RenderCVInternalError("START_DATE in fields but start_date is None")
-        entry_fields["START_DATE"] = format_single_date(
-            start_date,
-            locale=locale,
-            single_date_template=templates.single_date,
-        )
+        if "START_DATE" in entry_fields:
+            start_date = getattr(entry, "start_date", None)
+            if start_date is None:
+                raise RenderCVInternalError(
+                    "START_DATE in fields but start_date is None"
+                )
+            entry_fields["START_DATE"] = format_single_date(
+                start_date,
+                locale=locale,
+                single_date_template=templates.single_date,
+            )
 
-    if "END_DATE" in entry_fields:
-        end_date = getattr(entry, "end_date", None)
-        if end_date is None:
-            raise RenderCVInternalError("END_DATE in fields but end_date is None")
-        entry_fields["END_DATE"] = format_single_date(
-            end_date,
-            locale=locale,
-            single_date_template=templates.single_date,
-        )
+        if "END_DATE" in entry_fields:
+            end_date = getattr(entry, "end_date", None)
+            if end_date is None:
+                raise RenderCVInternalError("END_DATE in fields but end_date is None")
+            entry_fields["END_DATE"] = format_single_date(
+                end_date,
+                locale=locale,
+                single_date_template=templates.single_date,
+            )
+    except (TypeError, ValueError, RenderCVInternalError):
+        # Declared dates are validated and can't fail here; extra keys named like date
+        # fields (e.g., `start_date` in a OneLineEntry) can:
+        if not date_fields & {key.upper() for key in entry.model_extra or {}}:
+            raise
+        entry_fields = fields_before_dates
 
-    if "URL" in entry_fields:
-        # entry is guaranteed to be an EntryModel (not str) here because str entries
-        # have no URL field. The ty:ignore is due to Entry = EntryModel | str union.
-        entry_fields["URL"] = process_url(entry)  # ty: ignore[invalid-argument-type]
+    if "URL" in entry_fields and getattr(entry, "url", None):
+        entry_fields["URL"] = process_url(entry)
 
-    if "DOI" in entry_fields:
+    if "DOI" in entry_fields and isinstance(entry, PublicationEntry) and entry.doi:
         # Same as above: entry is an EntryModel with doi/url fields.
-        entry_fields["URL"] = process_url(entry)  # ty: ignore[invalid-argument-type]
-        entry_fields["DOI"] = process_doi(entry)  # ty: ignore[invalid-argument-type]
+        entry_fields["URL"] = process_url(entry)
+        entry_fields["DOI"] = process_doi(entry)
 
-    if "SUMMARY" in entry_fields:
+    if "SUMMARY" in entry_fields and isinstance(entry_fields["SUMMARY"], str):
         summary_is_standalone = any(
             line.strip() == "SUMMARY"
             for template in entry_templates.values()
@@ -213,6 +234,13 @@ def render_entry_templates[EntryType: Entry](
         )
         if summary_is_standalone:
             entry_fields["SUMMARY"] = process_summary(entry_fields["SUMMARY"])
+
+    # Extra keys may hold any value (a number, a list); like `process_fields`, use
+    # their text:
+    entry_fields = {
+        key: value if isinstance(value, str) else str(value)
+        for key, value in entry_fields.items()
+    }
 
     entry_templates = remove_not_provided_placeholders(entry_templates, entry_fields)
 
@@ -226,7 +254,23 @@ def render_entry_templates[EntryType: Entry](
     return entry
 
 
-def process_highlights(highlights: list[str]) -> str:
+def is_text_or_texts(value: object) -> TypeGuard[Iterable[str]]:
+    """Check whether a value is a string or a collection of strings.
+
+    Why:
+        `process_highlights` and `process_authors` can only process such values. An
+        extra key named `highlights` or `authors` may hold anything.
+
+    Args:
+        value: Value to check.
+
+    Returns:
+        True if the value is a string or an iterable of strings.
+    """
+    return isinstance(value, Iterable) and all(isinstance(item, str) for item in value)
+
+
+def process_highlights(highlights: Iterable[str]) -> str:
     """Convert highlight list to Markdown unordered list with nested items.
 
     Example:
@@ -254,7 +298,7 @@ def process_highlights(highlights: list[str]) -> str:
     return "\n".join(highlights)
 
 
-def process_authors(authors: list[str]) -> str:
+def process_authors(authors: Iterable[str]) -> str:
     """Join author names with comma separation.
 
     Args:
@@ -357,7 +401,7 @@ def process_date(
     raise RenderCVInternalError("Date is not provided for this entry.")
 
 
-def process_url(entry: Entry) -> str:
+def process_url(entry: BaseEntry) -> str:
     """Format entry URL as Markdown link with cleaned display text.
 
     Example:
@@ -381,7 +425,7 @@ def process_url(entry: Entry) -> str:
     raise RenderCVInternalError("URL is not provided for this entry.")
 
 
-def process_doi(entry: Entry) -> str:
+def process_doi(entry: PublicationEntry) -> str:
     """Format publication DOI as Markdown link to DOI URL.
 
     Example:

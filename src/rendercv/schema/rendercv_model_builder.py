@@ -14,6 +14,7 @@ from rendercv.exception import (
     YamlSource,
 )
 
+from .models.custom_error_types import CustomPydanticErrorTypes
 from .models.rendercv_model import RenderCVModel
 from .models.validation_context import ValidationContext
 from .override_dictionary import apply_overrides_to_dictionary
@@ -96,6 +97,8 @@ def read_yaml_with_validation_errors(
                     yaml_source=yaml_source,
                     message=f"This is not a valid YAML file. {parser_message}",
                     input="...",
+                    type=CustomPydanticErrorTypes.invalid_yaml.value,
+                    context={"parser_message": parser_message},
                 )
             ]
         ) from e
@@ -115,7 +118,12 @@ def build_rendercv_dictionary(
         Tuple of merged dictionary and overlay source CommentedMaps (for error reporting).
     """
     input_dict = read_yaml_with_validation_errors(main_yaml_file, "main_yaml_file")
-    input_dict.setdefault("settings", {}).setdefault("render_command", {})
+    # The document and `settings` may be anything; if they aren't mappings, they are
+    # left as they are for validation to report:
+    if isinstance(input_dict, dict):
+        settings = input_dict.setdefault("settings", {})
+        if isinstance(settings, dict):
+            settings.setdefault("render_command", {})
 
     yaml_overlays: dict[OverlaySourceKey, str | None] = {
         "settings": kwargs.get("settings_yaml_file"),
@@ -173,11 +181,16 @@ def build_rendercv_model_from_commented_map(
         Validated RenderCVModel instance.
     """
     try:
+        settings = (
+            commented_map.get("settings") if isinstance(commented_map, dict) else None
+        )
         validation_context = {
             "context": ValidationContext(
                 input_file_path=input_file_path,
-                current_date=commented_map.get("settings", {}).get(
-                    "current_date", "today"
+                current_date=(
+                    settings.get("current_date", "today")
+                    if isinstance(settings, dict)
+                    else "today"
                 ),
             )
         }

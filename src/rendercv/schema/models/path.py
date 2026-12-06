@@ -43,13 +43,13 @@ def resolve_relative_path(
         if must_exist:
             if not path.exists():
                 raise pydantic_core.PydanticCustomError(
-                    CustomPydanticErrorTypes.other.value,
+                    CustomPydanticErrorTypes.file_not_found.value,
                     "The file `{file_path}` does not exist.",
                     {"file_path": path.relative_to(relative_to)},
                 )
             if not path.is_file():
                 raise pydantic_core.PydanticCustomError(
-                    CustomPydanticErrorTypes.other.value,
+                    CustomPydanticErrorTypes.path_not_a_file.value,
                     "The path `{path}` is not a file.",
                     {"path": path.relative_to(relative_to)},
                 )

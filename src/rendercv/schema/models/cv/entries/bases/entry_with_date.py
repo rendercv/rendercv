@@ -30,6 +30,10 @@ def validate_arbitrary_date(date: int | str) -> int | str:
         Date.fromisoformat(date_str)
     elif re.fullmatch(r"\d{4}-\d{2}", date_str):
         Date.fromisoformat(f"{date_str}-01")
+    elif re.fullmatch(r"\d{4}", date_str) or date == 0:
+        # The year 0 (`"0000"`, `0`, or `false`, which Pydantic reads as 0) is not a
+        # date and would fail while rendering:
+        Date.fromisoformat(f"{date_str.zfill(4)}-01-01")
 
     return date
 

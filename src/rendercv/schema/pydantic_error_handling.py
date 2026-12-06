@@ -21,15 +21,44 @@ error_dictionary = cast(
     read_yaml(pathlib.Path(__file__).parent / "error_dictionary.yaml"),
 )
 unwanted_texts = ("value is not a valid email address: ", "Value error, ")
-unwanted_locations = (
-    "tagged-union",
-    "list",
-    "literal",
-    "int",
-    "str",
-    "constrained-str",
-    "function-",
-)
+
+
+def get_structural_location(
+    pydantic_location: tuple[int | str, ...],
+    input_dictionary: Any,
+    error_type: str,
+) -> tuple[int | str, ...]:
+    """Keep only the elements of a Pydantic error location that exist in the input.
+
+    Why:
+        Pydantic's locations also name union members and validators (e.g.,
+        `function-after[validate_exact_date(), union[str,int]]`). Walking the input
+        keeps the user's own keys and indexes, however they are spelled (a section
+        called `interests` or `2020`), and drops everything else. A `missing` error
+        also keeps the key it names.
+
+    Args:
+        pydantic_location: Location of a Pydantic error.
+        input_dictionary: The validated input.
+        error_type: Type of the Pydantic error.
+
+    Returns:
+        The keys and list indexes of the location, as they are in the input.
+    """
+    location: list[int | str] = []
+    current = input_dictionary
+    for i, element in enumerate(pydantic_location):
+        if (isinstance(current, dict) and element in current) or (
+            isinstance(current, list)
+            and type(element) is int
+            and 0 <= element < len(current)
+        ):
+            current = current[element]
+        elif not (error_type == "missing" and i == len(pydantic_location) - 1):
+            continue
+        location.append(element)
+
+    return tuple(location)
 
 
 def parse_plain_pydantic_error(
@@ -47,52 +76,52 @@ def parse_plain_pydantic_error(
     Returns:
         Structured error with location tuple, friendly message, and YAML coordinates.
     """
+    # Pydantic's error is read, never changed:
+    message = plain_error["msg"]
     for unwanted_text in unwanted_texts:
-        plain_error["msg"] = plain_error["msg"].replace(unwanted_text, "")
+        message = message.replace(unwanted_text, "")
 
-    if plain_error["loc"][0] in ["design", "locale"]:
+    pydantic_location = tuple(plain_error["loc"])
+    if pydantic_location and pydantic_location[0] in ["design", "locale"]:
         # Skip the second key because it's the discriminator value.
-        plain_error["loc"] = plain_error["loc"][:1] + plain_error["loc"][2:]
+        pydantic_location = pydantic_location[:1] + pydantic_location[2:]
 
-    if "ctx" in plain_error:
-        if "input" in plain_error["ctx"]:
-            plain_error["input"] = plain_error["ctx"]["input"]
+    context = plain_error.get("ctx", {})
+    input_value = context.get("input", plain_error["input"])
+    pydantic_location = tuple(context.get("loc", pydantic_location))
 
-        if "loc" in plain_error["ctx"]:
-            plain_error["loc"] = plain_error["ctx"]["loc"]
-
-    location = tuple(
-        str(location_element)
-        for location_element in plain_error["loc"]
-        if not any(item in str(location_element) for item in unwanted_locations)
+    path = get_structural_location(
+        pydantic_location, input_dictionary, plain_error["type"]
     )
-    # Special case for end_date because Pydantic returns multiple end_date errors
-    # since it has multiple valid formats:
-    if location and "end_date" in location[-1]:
-        plain_error["msg"] = (
-            "This is not a valid `end_date`! Please use either YYYY-MM-DD, YYYY-MM,"
-            ' or YYYY format or "present"!'
-        )
-
     # Special case for current_date: the field is typed as datetime.date |
     # Literal["today"]. Pydantic appends "date" to the loc for the datetime.date
     # union branch (e.g. ("settings", "current_date", "date")). Strip that suffix
     # first so the field name lands at location[-1], matching the end_date pattern.
-    if len(location) >= 2 and location[-1] == "date" and location[-2] == "current_date":
-        location = location[:-1]
+    if len(path) >= 2 and path[-1] == "date" and path[-2] == "current_date":
+        path = path[:-1]
+    location = tuple(str(location_element) for location_element in path)
+
+    # Special case for end_date because Pydantic returns multiple end_date errors
+    # since it has multiple valid formats:
+    if location and "end_date" in location[-1]:
+        message = (
+            "This is not a valid `end_date`! Please use either YYYY-MM-DD, YYYY-MM,"
+            ' or YYYY format or "present"!'
+        )
+
     if location and "current_date" in location[-1]:
-        plain_error["msg"] = (
+        message = (
             "This is not a valid `current_date`! Please use YYYY-MM-DD format or"
             ' "today".'
         )
 
     for old_error_message, new_error_message in error_dictionary.items():
-        if old_error_message in plain_error["msg"]:
-            plain_error["msg"] = new_error_message
+        if old_error_message in message:
+            message = new_error_message
             break
 
-    if not plain_error["msg"].endswith("."):
-        plain_error["msg"] += "."
+    if not message.endswith("."):
+        message += "."
 
     # Determine which YAML source this error came from and use the correct
     # CommentedMap for coordinate lookup
@@ -103,27 +132,32 @@ def parse_plain_pydantic_error(
         yaml_source = OVERLAY_SOURCE_TO_YAML_SOURCE[source_key]
         coord_dict = overlay_sources[source_key]
 
-    location_for_coords = (
-        location if plain_error["type"] != "missing" else location[:-1]
-    )
+    path_for_coords = path if plain_error["type"] != "missing" else path[:-1]
 
     return RenderCVValidationError(
         schema_location=location,
         yaml_location=(
             get_coordinates_of_a_key_in_a_yaml_object(
                 coord_dict,
-                location_for_coords,
+                path_for_coords,
             )
             if isinstance(coord_dict, CommentedMap)
             else None
         ),
         yaml_source=yaml_source,
-        message=plain_error["msg"],
-        input=(
-            str(plain_error["input"])
-            if not isinstance(plain_error["input"], dict | list)
-            else "..."
-        ),
+        message=message,
+        input=(str(input_value) if not isinstance(input_value, dict | list) else "..."),
+        type=plain_error["type"],
+        context={
+            key: (
+                value
+                if isinstance(value, str | int | float | bool | None)
+                else str(value)
+            )
+            for key, value in context.items()
+            # `caused_by` becomes errors of its own; `loc` and `input` are above.
+            if key not in ("caused_by", "loc", "input")
+        },
     )
 
 
@@ -156,11 +190,14 @@ def parse_validation_errors(
                     "entry_validation error missing ctx or caused_by"
                 )
             for plain_cause_error in plain_error["ctx"]["caused_by"]:
-                loc = plain_cause_error["loc"][1:]  # Omit `entries` location
-                plain_cause_error["loc"] = plain_error["loc"] + loc
+                loc = tuple(plain_cause_error["loc"][1:])  # Omit `entries` location
+                cause_error = cast(
+                    pydantic_core.ErrorDetails,
+                    {**plain_cause_error, "loc": tuple(plain_error["loc"]) + loc},
+                )
                 all_final_errors.append(
                     parse_plain_pydantic_error(
-                        plain_cause_error, input_dictionary, overlay_sources
+                        cause_error, input_dictionary, overlay_sources
                     )
                 )
 
@@ -178,7 +215,7 @@ def parse_validation_errors(
 
 def get_inner_yaml_object_from_its_key(
     yaml_object: CommentedMap,
-    location_key: str,
+    location_key: str | int,
 ) -> tuple[CommentedMap, tuple[tuple[int, int], tuple[int, int]]]:
     """Navigate one level into YAML structure and extract coordinates.
 
@@ -194,23 +231,22 @@ def get_inner_yaml_object_from_its_key(
     Returns:
         Tuple of nested object and ((start_line, start_col), (end_line, end_col)).
     """
-    # If the part is numeric, interpret it as a list index:
-    try:
-        index = int(location_key)
+    # In a list, the part is an index; in a mapping, a key (which may be a number):
+    if isinstance(yaml_object, list):
         try:
+            index = int(location_key)
             inner_yaml_object = yaml_object[index]
             # Get the coordinates from the list's lc.data (which is a list of tuples).
             start_line, start_col = yaml_object.lc.data[index]
             end_line, end_col = start_line, start_col
             coordinates = ((start_line + 1, start_col - 1), (end_line + 1, end_col))
-        except IndexError as e:
-            message = f"Index {index} is out of range in the YAML file."
+        except (ValueError, IndexError) as e:
+            message = f"Index {location_key} is out of range in the YAML file."
             raise RenderCVInternalError(message) from e
-    except ValueError as e:
-        # Otherwise, the part is a key in a mapping.
+    else:
         if location_key not in yaml_object:
             message = f"Key '{location_key}' not found in the YAML file."
-            raise RenderCVInternalError(message) from e
+            raise RenderCVInternalError(message)
 
         inner_yaml_object = yaml_object[location_key]
         start_line, start_col, end_line, end_col = yaml_object.lc.data[location_key]
@@ -220,7 +256,7 @@ def get_inner_yaml_object_from_its_key(
 
 
 def get_coordinates_of_a_key_in_a_yaml_object(
-    yaml_object: CommentedMap, location: tuple[str, ...]
+    yaml_object: CommentedMap, location: tuple[str | int, ...]
 ) -> tuple[tuple[int, int], tuple[int, int]]:
     """Resolve dotted location path to exact YAML source coordinates.
 

@@ -36,14 +36,13 @@ def validate_design(design: Any, info: pydantic.ValidationInfo) -> Any:
         return built_in_design_adapter.validate_python(design)
     except pydantic.ValidationError as e:
         errors = e.errors()
-        # Detect if validation failed because the theme name doesn't match any
-        # built-in theme. Pydantic's discriminator errors include the discriminator
-        # field name in ctx. This format is tied to Pydantic's error structure:
         custom_theme = False
         for error in errors:
+            # Only a `theme` that is given but isn't a built-in one names a custom
+            # theme. Without `theme` (`union_tag_not_found`), or when `design` isn't
+            # a mapping, Pydantic's error is the answer, as it is for `locale`.
             if (
-                "ctx" in error
-                and "discriminator" in error["ctx"]
+                error["type"] == "union_tag_invalid"
                 and error["ctx"]["discriminator"] == "'theme'"
             ):
                 custom_theme = True
@@ -62,7 +61,7 @@ def validate_design(design: Any, info: pydantic.ValidationInfo) -> Any:
     # Custom theme should only contain letters and digits:
     if not custom_theme_name_pattern.match(theme_name):
         raise pydantic_core.PydanticCustomError(
-            CustomPydanticErrorTypes.other.value,
+            CustomPydanticErrorTypes.custom_theme_name_invalid.value,
             "The custom theme name should only contain lowercase letters and digits."
             " The provided value is `{theme_name}`.",
             {
@@ -75,19 +74,21 @@ def validate_design(design: Any, info: pydantic.ValidationInfo) -> Any:
     custom_theme_folder = relative_to / theme_name
     # Check if the custom theme folder exists:
     if not custom_theme_folder.exists():
+        # The folder is named relative to the input file: an absolute path would
+        # reveal where RenderCV runs.
         raise pydantic_core.PydanticCustomError(
-            CustomPydanticErrorTypes.other.value,
+            CustomPydanticErrorTypes.custom_theme_folder_not_found.value,
             "The custom theme folder `{custom_theme_folder}` does not exist. It should"
             " be in the same directory as the input file.",
-            {"custom_theme_folder": custom_theme_folder.absolute()},
+            {"custom_theme_folder": theme_name, "theme_name": theme_name},
         )
     # Check if at least there is one *.j2.typ file in the custom theme folder:
     if not any(custom_theme_folder.rglob("*.j2.typ")):
         raise pydantic_core.PydanticCustomError(
-            CustomPydanticErrorTypes.other.value,
+            CustomPydanticErrorTypes.custom_theme_has_no_templates.value,
             "The custom theme folder `{custom_theme_folder}` does not contain any"
             " *.j2.typ files. It should contain at least one *.j2.typ file.",
-            {"custom_theme_folder": custom_theme_folder.absolute()},
+            {"custom_theme_folder": theme_name, "theme_name": theme_name},
         )
 
     # Import __init__.py file from the custom theme folder if it exists:
@@ -109,14 +110,14 @@ def validate_design(design: Any, info: pydantic.ValidationInfo) -> Any:
             spec.loader.exec_module(theme_module)
         except SyntaxError as e:
             raise pydantic_core.PydanticCustomError(
-                CustomPydanticErrorTypes.other.value,
+                CustomPydanticErrorTypes.custom_theme_init_syntax_error.value,
                 "The custom theme {theme_name}'s __init__.py file has a syntax"
                 " error. Please fix it.",
                 {"theme_name": theme_name},
             ) from e
         except ImportError as e:
             raise pydantic_core.PydanticCustomError(
-                CustomPydanticErrorTypes.other.value,
+                CustomPydanticErrorTypes.custom_theme_init_import_error.value,
                 "The custom theme {theme_name}'s __init__.py file has an import error!"
                 " Check the import statements.",
                 {"theme_name": theme_name},

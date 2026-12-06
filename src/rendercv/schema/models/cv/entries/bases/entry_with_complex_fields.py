@@ -30,7 +30,7 @@ def validate_exact_date(date: str | int) -> str | int:
         get_date_object(date)
     except RenderCVInternalError as e:
         raise pydantic_core.PydanticCustomError(
-            CustomPydanticErrorTypes.other.value,
+            CustomPydanticErrorTypes.date_invalid.value,
             "This is not a valid date! Please use either YYYY-MM-DD, YYYY-MM, or YYYY"
             " format.",
         ) from e
@@ -159,7 +159,7 @@ class BaseEntryWithComplexFields(BaseEntryWithDate):
             end_date_object = get_date_object(self.end_date, current_date)
             if start_date_object > end_date_object:
                 raise pydantic_core.PydanticCustomError(
-                    CustomPydanticErrorTypes.other.value,
+                    CustomPydanticErrorTypes.start_date_after_end_date.value,
                     "`start_date` cannot be after `end_date`. The `start_date` is"
                     " {start_date} and the `end_date` is {end_date}.",
                     {

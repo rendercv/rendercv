@@ -178,10 +178,17 @@ def process_fields(
         if isinstance(value, str):
             setattr(entry, field, apply_string_processors(value, string_processors))
         elif isinstance(value, list):
+            # Extra keys of entries without templates may hold lists of anything:
             setattr(
                 entry,
                 field,
-                [apply_string_processors(v, string_processors) for v in value],
+                [
+                    apply_string_processors(
+                        v if isinstance(v, str) or v is None else str(v),
+                        string_processors,
+                    )
+                    for v in value
+                ],
             )
         else:
             setattr(

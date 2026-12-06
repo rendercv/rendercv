@@ -63,8 +63,12 @@ class TestTypstDimension:
         typst_dimension_adapter = pydantic.TypeAdapter[TypstDimension](TypstDimension)
         with pytest.raises(
             pydantic.ValidationError, match="must be a number followed by a unit"
-        ):
+        ) as exc_info:
             typst_dimension_adapter.validate_python(invalid_dimension)
+
+        error = exc_info.value.errors()[0]
+        assert error["type"] == "rendercv_typst_dimension_invalid"
+        assert error["ctx"] == {"units": "cm, in, pt, mm, em"}
 
     @pytest.mark.parametrize(
         "unit",

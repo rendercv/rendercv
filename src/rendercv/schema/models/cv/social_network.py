@@ -88,21 +88,21 @@ class SocialNetwork(BaseModelWithoutExtraKeys):
                 mastodon_username_pattern = r"@[^@]+@[^@]+"
                 if not re.fullmatch(mastodon_username_pattern, username):
                     raise pydantic_core.PydanticCustomError(
-                        CustomPydanticErrorTypes.other.value,
+                        CustomPydanticErrorTypes.mastodon_username_invalid.value,
                         'Mastodon username should be in the format "@username@domain".',
                     )
             case "StackOverflow":
                 stackoverflow_username_pattern = r"\d+\/[^\/]+"
                 if not re.fullmatch(stackoverflow_username_pattern, username):
                     raise pydantic_core.PydanticCustomError(
-                        CustomPydanticErrorTypes.other.value,
+                        CustomPydanticErrorTypes.stackoverflow_username_invalid.value,
                         "StackOverflow username should be in the format"
                         ' "user_id/username".',
                     )
             case "YouTube":
                 if username.startswith("@"):
                     raise pydantic_core.PydanticCustomError(
-                        CustomPydanticErrorTypes.other.value,
+                        CustomPydanticErrorTypes.youtube_username_starts_with_at.value,
                         'YouTube username should not start with "@". Remove "@" from'
                         ' the beginning of the username."',
                     )
@@ -110,21 +110,21 @@ class SocialNetwork(BaseModelWithoutExtraKeys):
                 orcid_username_pattern = r"\d{4}-\d{4}-\d{4}-\d{3}[\dX]"
                 if not re.fullmatch(orcid_username_pattern, username):
                     raise pydantic_core.PydanticCustomError(
-                        CustomPydanticErrorTypes.other.value,
+                        CustomPydanticErrorTypes.orcid_username_invalid.value,
                         "ORCID username should be in the format 'XXXX-XXXX-XXXX-XXX'.",
                     )
             case "IMDB":
                 imdb_username_pattern = r"nm\d{7}"
                 if not re.fullmatch(imdb_username_pattern, username):
                     raise pydantic_core.PydanticCustomError(
-                        CustomPydanticErrorTypes.other.value,
+                        CustomPydanticErrorTypes.imdb_username_invalid.value,
                         "IMDB name should be in the format 'nmXXXXXXX'.",
                     )
             case "Bluesky":
                 bluesky_username_pattern = r"^([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$"
                 if not re.fullmatch(bluesky_username_pattern, username):
                     raise pydantic_core.PydanticCustomError(
-                        CustomPydanticErrorTypes.other.value,
+                        CustomPydanticErrorTypes.bluesky_username_invalid.value,
                         "Bluesky username should be a valid handle with no '@' (e.g.,"
                         " 'username.bsky.social' or 'domain.com').",
                     )
@@ -135,7 +135,7 @@ class SocialNetwork(BaseModelWithoutExtraKeys):
                     ).validate_python(username)
                 except pydantic.ValidationError as e:
                     raise pydantic_core.PydanticCustomError(
-                        CustomPydanticErrorTypes.other.value,
+                        CustomPydanticErrorTypes.whatsapp_username_invalid.value,
                         "WhatsApp username should be your phone number with country"
                         " code in international format (e.g., +1 for USA, +44 for UK).",
                     ) from e
@@ -143,7 +143,7 @@ class SocialNetwork(BaseModelWithoutExtraKeys):
                 reddit_username_pattern = r"^[a-zA-Z0-9_-]{3,23}$"
                 if not re.fullmatch(reddit_username_pattern, username):
                     raise pydantic_core.PydanticCustomError(
-                        CustomPydanticErrorTypes.other.value,
+                        CustomPydanticErrorTypes.reddit_username_invalid.value,
                         "Reddit username should be made up of uppercase/lowercase"
                         " letters, numbers, underscores, and hyphens between 3 and 23"
                         " characters.",

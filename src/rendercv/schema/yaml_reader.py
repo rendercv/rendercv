@@ -4,7 +4,7 @@ import ruamel.yaml
 from ruamel.yaml.comments import CommentedMap
 from ruamel.yaml.scanner import RoundTripScanner
 
-from rendercv.exception import RenderCVInternalError, RenderCVUserError
+from rendercv.exception import RenderCVUserError
 
 
 def read_yaml(file_path_or_contents: pathlib.Path | str) -> CommentedMap:
@@ -55,14 +55,8 @@ def read_yaml(file_path_or_contents: pathlib.Path | str) -> CommentedMap:
         message = "The input file is empty!"
         raise RenderCVUserError(message)
 
-    if isinstance(yaml_as_dictionary, str):
-        message = (
-            "You probably meant to pass a path to the YAML file, but you passed as a"
-            " string and RenderCV interpreted it as the contents of the YAML file."
-            f" Pass the path using `pathlib.Path({file_path_or_contents})`."
-        )
-        raise RenderCVInternalError(message)
-
+    # A document that is not a mapping (a list, a number, a string) is returned as it
+    # is: validation reports it like any other value of the wrong type.
     return yaml_as_dictionary
 
 

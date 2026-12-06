@@ -3,7 +3,7 @@ import pathlib
 import pytest
 from ruamel.yaml.comments import CommentedMap
 
-from rendercv.exception import RenderCVInternalError, RenderCVUserError
+from rendercv.exception import RenderCVUserError
 from rendercv.schema.yaml_reader import read_yaml
 
 
@@ -26,9 +26,8 @@ class TestReadYaml:
         with pytest.raises(RenderCVUserError):
             read_yaml(invalid_file_path)
 
-    def test_plain_string_path_raises_error(self):
-        with pytest.raises(RenderCVInternalError):
-            read_yaml("plain_string.yaml")
+    def test_plain_string_is_returned_for_model_validation(self):
+        assert read_yaml("plain_string.yaml") == "plain_string.yaml"
 
     def test_empty_file_raises_error(self, tmp_path: pathlib.Path):
         empty_file_path = tmp_path / "empty.yaml"

@@ -23,9 +23,10 @@ def validate_typst_dimension(dimension: str) -> str:
     # Negative dimensions are valid in Typst for negative spacing/offsets:
     if not re.fullmatch(r"-?\d+(?:\.\d+)?(cm|in|pt|mm|em)", dimension):
         raise pydantic_core.PydanticCustomError(
-            CustomPydanticErrorTypes.other.value,
+            CustomPydanticErrorTypes.typst_dimension_invalid.value,
             "The value must be a number followed by a unit (cm, in, pt, mm, em)."
             " For example, 0.1cm.",
+            {"units": "cm, in, pt, mm, em"},
         )
     return dimension
 

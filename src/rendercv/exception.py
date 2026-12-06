@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 type YamlSource = Literal[
     "main_yaml_file",
@@ -32,6 +32,10 @@ class RenderCVValidationError:
     yaml_source: YamlSource
     message: str
     input: str
+    # The error's stable type (Pydantic's, or RenderCV's own `rendercv_*`) and its
+    # parameters, so that messages can be rebuilt without parsing `message`:
+    type: str | None = None
+    context: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

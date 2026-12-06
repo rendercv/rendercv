@@ -158,7 +158,7 @@ def get_entry_type_name_and_section_model(
 
         if section_model is None or entry_type_name is None:
             raise pydantic_core.PydanticCustomError(
-                CustomPydanticErrorTypes.other.value,
+                CustomPydanticErrorTypes.entry_type_not_detected.value,
                 "The entry does not match any entry type.",
             )
 
@@ -169,14 +169,21 @@ def get_entry_type_name_and_section_model(
 
     elif entry is None:
         raise pydantic_core.PydanticCustomError(
-            CustomPydanticErrorTypes.other.value,
+            CustomPydanticErrorTypes.entry_is_none.value,
             "The entry cannot be None.",
         )
 
-    else:
+    elif isinstance(entry, available_entry_models):
         # Then the entry is already initialized with a data model:
         entry_type_name = entry.__class__.__name__
         section_model = section_models[entry.__class__]
+
+    else:
+        # A number, a boolean, a list, etc.:
+        raise pydantic_core.PydanticCustomError(
+            CustomPydanticErrorTypes.entry_not_a_mapping_or_string.value,
+            "The entry should be either a string or a mapping.",
+        )
 
     return entry_type_name, section_model
 
@@ -214,7 +221,7 @@ def validate_section(sections_input: Any) -> Any:
 
         if entry_type_name is None or section_type is None:
             raise pydantic_core.PydanticCustomError(
-                CustomPydanticErrorTypes.other.value,
+                CustomPydanticErrorTypes.section_entry_type_not_detected.value,
                 "RenderCV couldn't match this section with any entry types. Please"
                 " check the entries and make sure they are provided correctly.",
             )
@@ -240,7 +247,7 @@ def validate_section(sections_input: Any) -> Any:
 
     else:
         raise pydantic_core.PydanticCustomError(
-            CustomPydanticErrorTypes.other.value,
+            CustomPydanticErrorTypes.section_not_a_list.value,
             "Each section should be a list of entries! This is not a list.",
         )
 
