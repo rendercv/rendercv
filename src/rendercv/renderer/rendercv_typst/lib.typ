@@ -144,7 +144,7 @@
 
   let body = [#if if-underline [#underline(body)] else [#body]]
   if icon {
-    let ext-icon-content = fa-icon("external-link", size: 0.65em)
+    let ext-icon-content = pdf.artifact(fa-icon("external-link", size: 0.65em))
     let icon-width = measure(ext-icon-content).width
     // Zero-height box reserves horizontal space but doesn't affect line height
     // or baseline. place() renders the icon out of flow, positioned above the
@@ -166,7 +166,7 @@
 // Box around body creates BiDi isolation — the icon and body are both neutral
 // atomic inlines, so the paragraph direction controls their relative order.
 #let connection-with-icon(icon-name, body) = [
-  #fa-icon(icon-name, size: 0.9em) #h(0.05cm) #box[#body]
+  #pdf.artifact(fa-icon(icon-name, size: 0.9em)) #h(0.05cm) #box[#body]
 ]
 
 #let content-area(content) = context {
