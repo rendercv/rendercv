@@ -120,6 +120,13 @@ class TestParseConnections:
         assert len(connections) == expected_count
         assert all(c.fontawesome_icon == expected_icon for c in connections)
 
+    @pytest.mark.parametrize("field", ["email", "phone", "website"])
+    def test_empty_list_writes_no_connection(self, field):
+        cv = create_cv(key_order=[field], email=[], phone=[], website=[])
+        model = create_rendercv_model(cv)
+
+        assert parse_connections(model) == []
+
     def test_email_connection_structure(self):
         cv = create_cv(key_order=["email"], email="john@example.com")
         model = create_rendercv_model(cv)
