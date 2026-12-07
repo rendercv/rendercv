@@ -417,6 +417,29 @@ def test_all_cli_output_paths_are_cwd_relative(tmp_path, monkeypatch):
     assert not (tmp_path / "inputs" / "build").exists()
 
 
+def test_render_expands_custom_placeholders_in_pdf_and_png_filenames(tmp_path):
+    input_file = tmp_path / "cv.yaml"
+    input_file.write_text(
+        """cv:
+  name: Jane Doe
+settings:
+  render_command:
+    output_path_placeholders:
+      COMPANY: Acme
+      ROLE: Civil Engineer
+    pdf_path: OUTPUT_FOLDER/NAME_IN_SNAKE_CASE_{COMPANY}_{ROLE}.pdf
+    png_path: OUTPUT_FOLDER/NAME_IN_SNAKE_CASE_{COMPANY}_{ROLE}.png
+""",
+        encoding="utf-8",
+    )
+    result = CliRunner().invoke(app, ["render", str(input_file), "-q"])
+
+    assert result.exit_code == 0, result.exception
+    output_folder = tmp_path / "rendercv_output"
+    assert (output_folder / "Jane_Doe_Acme_Civil Engineer.pdf").is_file()
+    assert (output_folder / "Jane_Doe_Acme_Civil Engineer_1.png").is_file()
+
+
 def test_cli_output_folder_is_cwd_relative(tmp_path, monkeypatch):
 
     monkeypatch.chdir(tmp_path)

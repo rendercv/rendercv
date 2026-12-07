@@ -1,4 +1,5 @@
 import pathlib
+from typing import Annotated
 
 import pydantic
 
@@ -25,6 +26,8 @@ file_path_placeholders_description = """The following placeholders can be used:
 - NAME_IN_KEBAB_CASE: The name in kebab case (e.g., John-Doe)
 - NAME_IN_LOWER_KEBAB_CASE: The name in lower kebab case (e.g., john-doe)
 - NAME_IN_UPPER_KEBAB_CASE: The name in upper kebab case (e.g., JOHN-DOE)
+
+Use `{KEY}` in the filename for keys defined in `output_path_placeholders`.
 """
 
 
@@ -39,6 +42,17 @@ class RenderCommand(BaseModelWithoutExtraKeys):
             " `rendercv_output`. Referenced as `OUTPUT_FOLDER` in output path"
             " defaults.\n\n"
         ),
+    )
+    output_path_placeholders: dict[
+        Annotated[str, pydantic.StringConstraints(pattern=r"^[A-Z][A-Z0-9_]*$")], str
+    ] = pydantic.Field(
+        default_factory=dict,
+        description=(
+            "Custom text values for output filenames. Define a key such as COMPANY"
+            " here and use {COMPANY} in the filename. Keys use uppercase letters,"
+            " digits, and underscores, and start with a letter."
+        ),
+        examples=[{"COMPANY": "Acme", "ROLE": "Engineer"}],
     )
     design: ExistingPathRelativeToInput | None = pydantic.Field(
         default=None,

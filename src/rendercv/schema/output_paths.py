@@ -37,9 +37,14 @@ def resolve_output_path(model: RenderCVModel, path: pathlib.Path) -> pathlib.Pat
     path = resolve_output_folder_placeholder(
         path, model.settings.render_command.output_folder
     )
+    placeholders = build_document_placeholders(model)
+    custom_placeholders = model.settings.render_command.output_path_placeholders
+    placeholders.update(
+        {f"{{{name}}}": value for name, value in custom_placeholders.items()}
+    )
     values = {
         name: invalid_file_name_characters.sub("_", value)
-        for name, value in build_document_placeholders(model).items()
+        for name, value in placeholders.items()
     }
     return (path.parent / substitute_placeholders(path.name, values)).resolve()
 
