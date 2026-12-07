@@ -1,5 +1,6 @@
-from typing import Any, get_args
+from typing import Annotated, Any, get_args
 
+import annotated_types as at
 import pydantic
 import pytest
 
@@ -565,6 +566,24 @@ class TestCreateVariantPydanticModel:
         field_info = VariantClass.model_fields["field1"]
         assert field_info.description == "First field"
         assert field_info.title == "Field 1"
+
+    def test_preserves_field_constraints(self):
+        class ConstrainedModel(pydantic.BaseModel):
+            discriminator: str = "base"
+            items: Annotated[list[str], at.Len(min_length=2, max_length=2)] = ["a", "b"]
+
+        VariantClass = create_variant_pydantic_model(
+            variant_name="test",
+            defaults={"discriminator": "test", "items": ["x", "y"]},
+            base_class=ConstrainedModel,
+            discriminator_field="discriminator",
+            class_name_suffix="Class",
+            module_name="test",
+        )
+
+        assert VariantClass().items == ["x", "y"]
+        with pytest.raises(pydantic.ValidationError):
+            VariantClass(items=["x"])
 
     def test_deep_nesting(self):
         class Level3(pydantic.BaseModel):

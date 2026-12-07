@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pydantic
 import pytest
 
 from rendercv.schema.models.locale.english_locale import EnglishLocale, Phrases
@@ -57,6 +58,19 @@ def test_flag_emoji_defined_for_all_locales(language: str):
 def test_flag_emoji_values(language: str, expected: str):
     locale = locale_adapter.validate_python({"language": language})
     assert locale.flag_emoji == expected
+
+
+@pytest.mark.parametrize("field", ["month_names", "month_abbreviations"])
+@pytest.mark.parametrize("language", available_locales)
+def test_month_lists_must_have_twelve_items(language: str, field: str):
+    """Test that every locale refuses a month list that is not twelve long.
+
+    Why:
+        Dates read the month's name and abbreviation by index, so a shorter list
+        crashes rendering with an `IndexError` and a longer one is never fully read.
+    """
+    with pytest.raises(pydantic.ValidationError):
+        locale_adapter.validate_python({"language": language, field: ["January"]})
 
 
 @pytest.mark.parametrize(

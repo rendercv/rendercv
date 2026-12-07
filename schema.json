@@ -77,6 +77,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -99,6 +101,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -519,6 +523,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -541,6 +547,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -617,6 +625,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -639,6 +649,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -1260,6 +1272,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -1282,6 +1296,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -1358,6 +1374,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -1380,6 +1398,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -1496,6 +1516,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -1518,6 +1540,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -1594,6 +1618,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -1616,6 +1642,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -1692,6 +1720,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -1714,6 +1744,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -1790,6 +1822,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -1812,6 +1846,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -1928,6 +1964,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -1950,6 +1988,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -2026,6 +2066,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -2048,6 +2090,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -2124,6 +2168,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -2146,6 +2192,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -2377,6 +2425,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -2399,6 +2449,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -2650,6 +2702,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -2672,6 +2726,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -2748,6 +2804,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -2770,6 +2828,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -2957,6 +3017,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -2979,6 +3041,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -3067,6 +3131,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -3089,6 +3155,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -3416,6 +3484,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -3438,6 +3508,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -3657,6 +3729,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -3679,6 +3753,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -3755,6 +3831,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -3777,6 +3855,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }
@@ -3856,6 +3936,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Abbreviations",
           "type": "array"
         },
@@ -3878,6 +3960,8 @@
           "items": {
             "type": "string"
           },
+          "maxItems": 12,
+          "minItems": 12,
           "title": "Month Names",
           "type": "array"
         }

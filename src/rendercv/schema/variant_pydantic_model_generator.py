@@ -457,4 +457,6 @@ def create_simple_field_spec(
             title=base_field_info.title,
         ),
     )
-    return (cast(type[Any], base_field_info.annotation), new_field)
+    # Pydantic keeps a field's constraints (such as `at.Len`) in its metadata, apart
+    # from its annotation; a variant that drops them accepts what its base refuses.
+    return (cast(type[Any], base_field_info.rebuild_annotation()), new_field)
