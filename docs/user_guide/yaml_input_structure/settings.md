@@ -59,4 +59,21 @@ settings:
 
 In file names, characters that can't be in a file name, like `/`, are replaced with `_`. PNG and SVG files are one per page: `NAME_CV_1.png`, `NAME_CV_2.png`, and so on. Before writing anything, RenderCV checks that no output would overwrite an input file or another output.
 
+Use custom placeholders to reuse a company or role across several output filenames.
+
+```yaml
+settings:
+  render_command:
+    output_path_placeholders:
+      COMPANY: Acme
+      ROLE: Civil Engineer
+    pdf_path: OUTPUT_FOLDER/NAME_IN_SNAKE_CASE_COMPANY_ROLE.pdf
+    png_path: OUTPUT_FOLDER/NAME_IN_SNAKE_CASE_COMPANY_ROLE.png
+```
+
+For Jane Doe, this produces `Jane_Doe_Acme_Civil Engineer.pdf` and
+`Jane_Doe_Acme_Civil Engineer_1.png` for the first page. Keys start with an uppercase
+letter and can contain uppercase letters, digits, and underscores. Custom placeholders
+expand in the filename part of any output path. Built-in placeholder names are reserved.
+
 `dont_generate_typst: true` only skips saving the Typst file: the PDF, PNG, and SVG files are still made. `dont_generate_markdown: true` also turns off HTML.

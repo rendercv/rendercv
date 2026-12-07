@@ -117,6 +117,59 @@ def test_python_path_edits_do_not_leave_a_stale_plan(tmp_path):
     assert model._output_plan.paths["typst"] == tmp_path / "source" / "cv.typ"
 
 
+def test_custom_placeholders_are_sanitized_and_expanded_once(tmp_path):
+    pdf_path = "OUTPUT_FOLDER/NAME_IN_SNAKE_CASE_COMPANY_NAME_ROLE.pdf"
+    model = RenderCVModel.model_validate(
+        {
+            "cv": {"name": "Jane Doe"},
+            "settings": {
+                "render_command": {
+                    "output_folder": tmp_path,
+                    "output_path_placeholders": {
+                        "COMPANY": "Unused",
+                        "COMPANY_NAME": "AC/DC",
+                        "ROLE": "Engineer_YEAR",
+                    },
+                    "pdf_path": pdf_path,
+                }
+            },
+        }
+    )
+    assert model._output_plan.paths["pdf"] == (
+        tmp_path / "Jane_Doe_AC_DC_Engineer_YEAR.pdf"
+    )
+
+
+def test_custom_placeholders_cannot_make_outputs_overlap(tmp_path):
+    with pytest.raises(ValidationError, match="outputs overlap"):
+        RenderCVModel.model_validate(
+            {
+                "cv": {"name": "Jane"},
+                "settings": {
+                    "render_command": {
+                        "output_folder": tmp_path,
+                        "output_path_placeholders": {"COMPANY": "Acme"},
+                        "png_path": "OUTPUT_FOLDER/COMPANY.png",
+                        "pdf_path": "OUTPUT_FOLDER/Acme_1.png",
+                    }
+                },
+            }
+        )
+
+
+@pytest.mark.parametrize("name", ["NAME", "OUTPUT_FOLDER"])
+def test_custom_placeholders_cannot_redefine_built_in_names(name):
+    with pytest.raises(ValidationError, match=f"reserved names: {name}"):
+        RenderCVModel.model_validate(
+            {
+                "cv": {"name": "Jane"},
+                "settings": {
+                    "render_command": {"output_path_placeholders": {name: "Acme"}}
+                },
+            }
+        )
+
+
 class TestResolveOutputPath:
     @pytest.mark.parametrize(
         ("file_path_template", "cv_name", "current_date", "expected_filename"),
