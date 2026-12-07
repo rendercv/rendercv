@@ -39,9 +39,12 @@ def resolve_output_path(model: RenderCVModel, path: pathlib.Path) -> pathlib.Pat
     )
     placeholders = build_document_placeholders(model)
     custom_placeholders = model.settings.render_command.output_path_placeholders
-    placeholders.update(
-        {f"{{{name}}}": value for name, value in custom_placeholders.items()}
-    )
+    reserved = custom_placeholders.keys() & (placeholders.keys() | {"OUTPUT_FOLDER"})
+    if reserved:
+        names = ", ".join(sorted(reserved))
+        message = f"Custom output path placeholders cannot use reserved names: {names}."
+        raise ValueError(message)
+    placeholders.update(custom_placeholders)
     values = {
         name: invalid_file_name_characters.sub("_", value)
         for name, value in placeholders.items()

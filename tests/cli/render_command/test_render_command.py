@@ -427,8 +427,8 @@ settings:
     output_path_placeholders:
       COMPANY: Acme
       ROLE: Civil Engineer
-    pdf_path: OUTPUT_FOLDER/NAME_IN_SNAKE_CASE_{COMPANY}_{ROLE}.pdf
-    png_path: OUTPUT_FOLDER/NAME_IN_SNAKE_CASE_{COMPANY}_{ROLE}.png
+    pdf_path: OUTPUT_FOLDER/NAME_IN_SNAKE_CASE_COMPANY_ROLE.pdf
+    png_path: OUTPUT_FOLDER/NAME_IN_SNAKE_CASE_COMPANY_ROLE.png
 """,
         encoding="utf-8",
     )

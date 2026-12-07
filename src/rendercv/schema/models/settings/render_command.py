@@ -27,7 +27,7 @@ file_path_placeholders_description = """The following placeholders can be used:
 - NAME_IN_LOWER_KEBAB_CASE: The name in lower kebab case (e.g., john-doe)
 - NAME_IN_UPPER_KEBAB_CASE: The name in upper kebab case (e.g., JOHN-DOE)
 
-Use `{KEY}` in the filename for keys defined in `output_path_placeholders`.
+Keys defined in `output_path_placeholders` can also be used in the filename.
 """
 
 
@@ -49,8 +49,9 @@ class RenderCommand(BaseModelWithoutExtraKeys):
         default_factory=dict,
         description=(
             "Custom text values for output filenames. Define a key such as COMPANY"
-            " here and use {COMPANY} in the filename. Keys use uppercase letters,"
-            " digits, and underscores, and start with a letter."
+            " here and use COMPANY in the filename. Keys use uppercase letters,"
+            " digits, and underscores, and start with a letter. Built-in names"
+            " are reserved."
         ),
         examples=[{"COMPANY": "Acme", "ROLE": "Engineer"}],
     )

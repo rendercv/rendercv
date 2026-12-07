@@ -67,13 +67,13 @@ settings:
     output_path_placeholders:
       COMPANY: Acme
       ROLE: Civil Engineer
-    pdf_path: OUTPUT_FOLDER/NAME_IN_SNAKE_CASE_{COMPANY}_{ROLE}.pdf
-    png_path: OUTPUT_FOLDER/NAME_IN_SNAKE_CASE_{COMPANY}_{ROLE}.png
+    pdf_path: OUTPUT_FOLDER/NAME_IN_SNAKE_CASE_COMPANY_ROLE.pdf
+    png_path: OUTPUT_FOLDER/NAME_IN_SNAKE_CASE_COMPANY_ROLE.png
 ```
 
 For Jane Doe, this produces `Jane_Doe_Acme_Civil Engineer.pdf` and
 `Jane_Doe_Acme_Civil Engineer_1.png` for the first page. Keys start with an uppercase
 letter and can contain uppercase letters, digits, and underscores. Custom placeholders
-use braces and expand in the filename part of any output path.
+expand in the filename part of any output path. Built-in placeholder names are reserved.
 
 `dont_generate_typst: true` only skips saving the Typst file: the PDF, PNG, and SVG files are still made. `dont_generate_markdown: true` also turns off HTML.
