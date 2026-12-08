@@ -1,9 +1,12 @@
 import itertools
 import re
+from collections.abc import Callable
+from typing import ClassVar
 from xml.etree.ElementTree import Element
 
 import markdown
 import markdown.core
+from markdown.extensions.admonition import AdmonitionExtension
 
 
 def to_typst_string(elem: Element) -> str:
@@ -143,16 +146,18 @@ def escape_typst_characters(string: str) -> str:
     return string
 
 
-# Create a Markdown instance
-md = markdown.core.Markdown(extensions=["admonition"])
-md.output_formats["typst"] = to_typst_string  # pyright: ignore[reportArgumentType]
-md.set_output_format("typst")  # pyright: ignore[reportArgumentType]
-md.parser.blockprocessors.deregister("hashheader")
-md.parser.blockprocessors.deregister("setextheader")
-md.parser.blockprocessors.deregister("olist")
-md.parser.blockprocessors.deregister("ulist")
-md.parser.blockprocessors.deregister("quote")
-md.stripTopLevelTags = False
+class TypstMarkdown(markdown.core.Markdown):
+    """Markdown parser for one RenderCV text field."""
+
+    output_formats: ClassVar[dict[str, Callable[[Element], str]]] = {
+        "typst": to_typst_string
+    }
+
+    def __init__(self) -> None:
+        super().__init__(extensions=[AdmonitionExtension()], output_format="typst")
+        for name in ("hashheader", "setextheader", "olist", "ulist", "quote"):
+            self.parser.blockprocessors.deregister(name)
+        self.stripTopLevelTags = False
 
 
 def markdown_to_typst(markdown_string: str) -> str:
@@ -164,7 +169,8 @@ def markdown_to_typst(markdown_string: str) -> str:
         emphasis markers on adjacent lines from interacting in the Markdown
         parser (single-newline-separated lines form one paragraph in Markdown,
         causing cross-line marker interference). Admonition blocks are kept
-        together since they span multiple lines by design.
+        together since they span multiple lines by design. All lines in this
+        input share link reference definitions.
 
     Args:
         markdown_string: Markdown content.
@@ -172,6 +178,7 @@ def markdown_to_typst(markdown_string: str) -> str:
     Returns:
         Typst-formatted string.
     """
+    md = TypstMarkdown()
     lines = markdown_string.split("\n")
     result_parts: list[str] = []
     i = 0
@@ -183,10 +190,8 @@ def markdown_to_typst(markdown_string: str) -> str:
             while i < len(lines) and lines[i].startswith("    "):
                 block.append(lines[i])
                 i += 1
-            md.reset()
             result_parts.append(md.convert("\n".join(block)))
         else:
-            md.reset()
             result_parts.append(md.convert(lines[i]))
             i += 1
     return "\n".join(result_parts)

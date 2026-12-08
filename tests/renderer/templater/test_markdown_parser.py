@@ -221,6 +221,17 @@ def test_markdown_to_typst(markdown_string, expected_typst_string):
 
 
 class TestMarkdownToTypst:
+    def test_link_reference_on_a_later_line(self) -> None:
+        assert markdown_to_typst("[ref]: /one\n[ref]") == '\n#link("/one")[ref]'
+
+    def test_link_reference_inside_and_after_an_admonition(self) -> None:
+        result = markdown_to_typst("[ref]: /one\n!!! summary\n    [ref]\n[ref]")
+        assert result == '\n#summary[#link("/one")[ref]]\n#link("/one")[ref]'
+
+    def test_link_reference_is_local_to_one_call(self) -> None:
+        assert markdown_to_typst("[ref]: /one") == ""
+        assert markdown_to_typst("[ref]") == r"\[ref\]"
+
     def test_emphasis_markers_do_not_interact_across_lines(self):
         result = markdown_to_typst("**bold text**\n*italic text*")
         assert result == "#strong[bold text]\n#emph[italic text]"
