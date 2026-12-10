@@ -155,6 +155,12 @@ Install RenderCV (Requires Python 3.12+):
 pip install "rendercv[full]"
 ```
 
+Or install it as a standalone tool with uv:
+
+```bash
+uv tool install "rendercv[full]"
+```
+
 Create a new CV yaml file:
 
 ```
