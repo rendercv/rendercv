@@ -11,7 +11,7 @@ from rendercv.schema.models.design.built_in_design import available_themes
 from rendercv.schema.models.locale.locale import available_locales
 from rendercv.schema.sample_generator import create_sample_yaml_input_file
 
-from ..app import app
+from ..app import app, warn_if_new_version_is_available
 from ..copy_templates import copy_templates
 from ..error_handler import handle_user_errors
 from .print_welcome import print_welcome
@@ -61,7 +61,13 @@ def cli_command_new(
             help="Create Markdown templates",
         ),
     ] = False,
+    quiet: Annotated[
+        bool, typer.Option("--quiet", "-q", help="Suppress informational output.")
+    ] = False,
 ):
+    if not quiet:
+        warn_if_new_version_is_available()
+
     if theme not in available_themes:
         message = (
             f"Theme {theme} is not available. Available themes are:"
@@ -76,7 +82,8 @@ def cli_command_new(
         )
         raise RenderCVUserError(message)
 
-    print_welcome()
+    if not quiet:
+        print_welcome()
 
     input_file_path = pathlib.Path(f"{full_name.replace(' ', '_')}_CV.yaml")
     typst_templates_folder = pathlib.Path(theme)
@@ -118,7 +125,8 @@ def cli_command_new(
             creator()
             created_items.append((description, path))
 
-    print(build_creation_panel(input_file_path, created_items, existing_items))
+    if not quiet:
+        print(build_creation_panel(input_file_path, created_items, existing_items))
 
 
 def build_creation_panel(
