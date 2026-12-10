@@ -3,7 +3,9 @@ import os
 
 import pytest
 import typer
+from typer.testing import CliRunner
 
+from rendercv.cli.app import app
 from rendercv.cli.new_command.new_command import cli_command_new
 from rendercv.schema.rendercv_model_builder import build_rendercv_dictionary_and_model
 
@@ -82,6 +84,28 @@ class TestCliCommandNew:
                 assert not (markdown_folder / "Header.j2.md").exists()
             else:
                 assert (markdown_folder / "Header.j2.md").exists()
+
+    @pytest.mark.parametrize("flag", ["--quiet", "-q"])
+    def test_quiet_creates_yaml_without_output(self, flag, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr(
+            "rendercv.cli.app.read_version_cache",
+            lambda: {"latest_version": "9999", "last_check": float("inf")},
+        )
+
+        result = CliRunner().invoke(app, ["new", flag, "Jane Doe"])
+
+        assert result.exit_code == 0
+        assert result.output == ""
+        assert (tmp_path / "Jane_Doe_CV.yaml").is_file()
+
+    def test_quiet_reports_invalid_theme(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        result = CliRunner().invoke(app, ["new", "-q", "Jane Doe", "--theme", "bad"])
+
+        assert result.exit_code == 1
+        assert "Theme bad is not available" in result.output
+        assert not (tmp_path / "Jane_Doe_CV.yaml").exists()
 
     def test_errors_for_invalid_theme(self, capsys):
         with contextlib.suppress(typer.Exit):
