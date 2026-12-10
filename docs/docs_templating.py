@@ -112,6 +112,7 @@ def define_env(env):
         for locale in available_locales
     ]
     env.variables["available_locales"] = ", ".join(locales)
+    env.variables["locale_count"] = len(available_locales)
 
     # Available social networks strings (put available social networks between ``)
     social_networks = [

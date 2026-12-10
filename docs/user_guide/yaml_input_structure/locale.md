@@ -4,7 +4,7 @@ The `locale` field lets you create a CV in any language by customizing month nam
 
 ## Built-in Locales
 
-RenderCV includes translations for 12 languages. To use one, simply specify the language:
+RenderCV includes translations for << locale_count >> languages. To use one, simply specify the language:
 
 ```yaml
 locale:

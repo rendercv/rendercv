@@ -58,7 +58,7 @@ The skill gives your AI agent:
 
 - Full knowledge of RenderCV's YAML input structure
 - All 6 built-in themes and their design options
-- Complete locale and language support (20 built-in languages)
+- Complete locale and language support (<< locale_count >> built-in languages)
 - CLI commands and their options
 - Pydantic model schemas for precise field types and defaults
 - A complete sample CV as a reference
