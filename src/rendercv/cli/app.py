@@ -34,7 +34,9 @@ def cli_command_no_args(
     """RenderCV is a command-line tool for rendering CVs from YAML input files. For more
     information, see https://docs.rendercv.com.
     """
-    warn_if_new_version_is_available()
+    # The new command handles the notice after parsing its quiet flag.
+    if ctx.invoked_subcommand != "new":
+        warn_if_new_version_is_available()
 
     if version_requested:
         print(f"RenderCV v{__version__}")
