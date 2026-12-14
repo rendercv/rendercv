@@ -634,6 +634,7 @@ design:
   theme: engineeringresumes
   page:
     show_footer: false
+    show_top_note: false
   typography:
     font_family:
       body: XCharter

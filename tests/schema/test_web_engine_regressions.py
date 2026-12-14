@@ -298,3 +298,11 @@ def test_cv_without_a_name_has_a_clean_footer_and_pdf_title(
         "  footer: context { [#emph[#str(here().page())\\/"
         "#str(counter(page).final().first())]] },\n" in typst
     )
+
+
+def test_engineeringresumes_theme_shows_no_top_note() -> None:
+    _, model = build_rendercv_dictionary_and_model(
+        BASE + "design:\n  theme: engineeringresumes\n"
+    )
+    assert model.design.page.show_top_note is False
+    assert "  page-show-top-note: false,\n" in render_full_template(model, "typst")

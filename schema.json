@@ -7412,7 +7412,7 @@
           "type": "boolean"
         },
         "show_top_note": {
-          "default": true,
+          "default": false,
           "description": "Show the top note at the top of the first page. The default value is `true`.",
           "title": "Show Top Note",
           "type": "boolean"
