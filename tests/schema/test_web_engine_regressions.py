@@ -1,3 +1,5 @@
+import datetime
+
 import pytest
 
 from rendercv.exception import RenderCVUserValidationError, RenderCVValidationError
@@ -306,3 +308,36 @@ def test_engineeringresumes_theme_shows_no_top_note() -> None:
     )
     assert model.design.page.show_top_note is False
     assert "  page-show-top-note: false,\n" in render_full_template(model, "typst")
+
+
+def entry_running_to_present(current_date: str, start_date: str) -> str:
+    """A CV with its own current date and one entry from a start date to present."""
+    return (
+        BASE
+        + "  sections:\n"
+        + "    experience:\n"
+        + "      - company: A\n"
+        + "        position: B\n"
+        + f"        start_date: {start_date}\n"
+        + "        end_date: present\n"
+        + "settings:\n"
+        + f"  current_date: {current_date}\n"
+    )
+
+
+def test_entry_after_the_cvs_own_current_date_is_a_validation_error() -> None:
+    errors = get_validation_errors(entry_running_to_present("2020-01-01", "2024-01"))
+
+    assert any(
+        error.type == "rendercv_start_date_after_end_date"
+        and error.schema_location == ("cv", "sections", "experience", "0")
+        for error in errors
+    )
+
+
+def test_entry_before_the_cvs_own_current_date_is_valid() -> None:
+    _, model = build_rendercv_dictionary_and_model(
+        entry_running_to_present("2099-01-01", "2050-01")
+    )
+
+    assert model.settings.current_date == datetime.date(2099, 1, 1)

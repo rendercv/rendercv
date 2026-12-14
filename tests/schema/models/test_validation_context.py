@@ -2,6 +2,7 @@ import pathlib
 from datetime import date as Date
 
 import pydantic
+import pytest
 
 from rendercv.schema.models.validation_context import (
     ValidationContext,
@@ -52,3 +53,23 @@ class TestValidationContext:
         expected_date = Date.today()
         assert model.path_field == "None"
         assert model.date_field == expected_date.isoformat()
+
+    @pytest.mark.parametrize(
+        ("raw_current_date", "expected_date"),
+        [
+            ("2008-01-15", Date(2008, 1, 15)),
+            (Date(2008, 1, 15), Date(2008, 1, 15)),
+            ("today", None),
+            ("not a date", None),
+            (None, None),
+        ],
+    )
+    def test_reads_the_raw_current_date_as_settings_does(
+        self, raw_current_date, expected_date
+    ):
+        model = DummyModel.model_validate(
+            {"name": "test", "path_field": "dummy", "date_field": "dummy"},
+            context={"context": ValidationContext(current_date=raw_current_date)},
+        )
+
+        assert model.date_field == (expected_date or Date.today()).isoformat()

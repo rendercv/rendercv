@@ -197,7 +197,7 @@ class TestCliCommandRender:
                 "locale:\n  language: turkish\n",
                 'locale-catalog-language: "tr"',
             ),
-            ("settings", "settings:\n  current_date: 1999-01-15\n", "Jan 1999"),
+            ("settings", "settings:\n  current_date: 2099-01-15\n", "Jan 2099"),
         ],
     )
     def test_uses_custom_config_files(

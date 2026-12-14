@@ -188,16 +188,19 @@ def get_entry_type_name_and_section_model(
     return entry_type_name, section_model
 
 
-def validate_section(sections_input: Any) -> Any:
+def validate_section(sections_input: Any, info: pydantic.ValidationInfo) -> Any:
     """Validate section entries with automatic type detection and error reporting.
 
     Why:
         Section validation must infer entry type from first valid entry,
         then validate all entries against that type. Custom error messages
-        identify detected type and aggregate nested validation errors.
+        identify detected type and aggregate nested validation errors. The
+        entries are validated with the document's validation context, so their
+        dates are checked against the CV's own current date.
 
     Args:
         sections_input: Raw section data (list of entries).
+        info: Pydantic validation info containing context.
 
     Returns:
         Validated list of entry instances.
@@ -233,7 +236,7 @@ def validate_section(sections_input: Any) -> Any:
         }
 
         try:
-            section_object = section_type.model_validate(section)
+            section_object = section_type.model_validate(section, context=info.context)
             sections_input = section_object.entries
         except pydantic.ValidationError as e:
             new_error = pydantic_core.PydanticCustomError(

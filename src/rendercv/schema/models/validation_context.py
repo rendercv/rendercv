@@ -1,7 +1,7 @@
 import pathlib
 from dataclasses import dataclass
 from datetime import date as Date
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import pydantic
 
@@ -10,6 +10,12 @@ import pydantic
 class ValidationContext:
     input_file_path: pathlib.Path | None = None
     current_date: Any = None
+
+
+# What `Settings.current_date` takes, to read the raw value in the context as it does.
+current_date_adapter: pydantic.TypeAdapter[Date | Literal["today"]] = (
+    pydantic.TypeAdapter(Date | Literal["today"])
+)
 
 
 def get_input_file_path(info: pydantic.ValidationInfo) -> pathlib.Path | None:
@@ -39,9 +45,12 @@ def get_current_date(info: pydantic.ValidationInfo) -> Date:
     Why:
         Date calculations (like months of experience) must use consistent
         reference dates. Users can override via settings.current_date for
-        reproducible builds, otherwise defaults to today. The ``"today"``
-        keyword is resolved to the actual current date. Invalid values fall
-        back to today so the Settings model can report the error properly.
+        reproducible builds, otherwise defaults to today. The context holds the
+        raw value of settings.current_date, which YAML gives as text, so it is
+        read as `Settings.current_date` reads it: entries are checked against the
+        same date the CV is rendered with. The ``"today"`` keyword is resolved to
+        the actual current date. Invalid values fall back to today so the
+        Settings model can report the error properly.
 
     Args:
         info: Pydantic validation info containing context.
@@ -51,8 +60,10 @@ def get_current_date(info: pydantic.ValidationInfo) -> Date:
     """
     if isinstance(info.context, dict):
         context = cast(ValidationContext, info.context["context"])
-        if isinstance(context.current_date, Date):
-            return context.current_date
-        if context.current_date == "today":
+        try:
+            current_date = current_date_adapter.validate_python(context.current_date)
+        except pydantic.ValidationError:
             return Date.today()
+        if isinstance(current_date, Date):
+            return current_date
     return Date.today()
