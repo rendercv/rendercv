@@ -4,7 +4,11 @@ from datetime import date as Date
 from rendercv.schema.models.locale.locale import Locale
 
 from .date import build_date_placeholders, date_object_to_string
-from .string_processor import apply_string_processors, substitute_placeholders
+from .string_processor import (
+    apply_string_processors,
+    remove_placeholder,
+    substitute_placeholders,
+)
 
 
 def render_top_note_template(
@@ -39,7 +43,8 @@ def render_top_note_template(
         top_note_template: Template with CURRENT_DATE, LAST_UPDATED, NAME placeholders.
         locale: Locale providing last_updated translation.
         current_date: Date for timestamp.
-        name: CV owner name for placeholder substitution.
+        name: CV owner name for placeholder substitution. Without one, `NAME`
+            is removed with its separator.
         single_date_template: Template for date formatting.
         string_processors: Optional processors for markdown parsing and formatting.
 
@@ -48,6 +53,8 @@ def render_top_note_template(
     """
     if string_processors is None:
         string_processors = []
+    if not (name and name.strip()):
+        top_note_template = remove_placeholder(top_note_template, "NAME")
 
     placeholders: dict[str, str] = {
         "CURRENT_DATE": date_object_to_string(
@@ -96,7 +103,8 @@ def render_footer_template(
         footer_template: Template with NAME, PAGE_NUMBER, TOTAL_PAGES, CURRENT_DATE placeholders.
         locale: Locale for date formatting.
         current_date: Date for timestamp.
-        name: CV owner name for placeholder substitution.
+        name: CV owner name for placeholder substitution. Without one, `NAME`
+            is removed with its separator.
         single_date_template: Template for date formatting.
         string_processors: Optional processors for markdown parsing and formatting.
 
@@ -105,6 +113,8 @@ def render_footer_template(
     """
     if string_processors is None:
         string_processors = []
+    if not (name and name.strip()):
+        footer_template = remove_placeholder(footer_template, "NAME")
 
     placeholders: dict[str, str] = {
         "CURRENT_DATE": date_object_to_string(

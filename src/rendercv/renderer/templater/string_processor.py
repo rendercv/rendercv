@@ -139,6 +139,40 @@ def substitute_placeholders(string: str, placeholders: dict[str, str]) -> str:
     return pattern.sub(lambda m: placeholders[m.group(0)], string).strip()
 
 
+# Spaces and the marks that join two parts of a line: hyphens and dashes, vertical
+# bars, middle dots and bullets, commas, colons, semicolons and slashes.
+placeholder_separator_pattern = r"[\s\-\u2013\u2014|\u00b7\u2022,:;/]*"
+
+
+def remove_placeholder(string: str, placeholder: str) -> str:
+    """Remove a placeholder with the separator that joins it to the rest of a template.
+
+    Why:
+        A placeholder with nothing to show, such as `NAME` in a CV without a name,
+        would leave its separator behind if replaced by an empty string:
+        `*NAME -- PAGE_NUMBER/TOTAL_PAGES*` would become `* -- 1/1*`, which
+        Markdown no longer reads as emphasis. A placeholder followed by text goes
+        with the separator after it; one that ends the template, or that only
+        markup follows, goes with the separator before it.
+
+    Example:
+        ```py
+        result = remove_placeholder("*NAME -- PAGE_NUMBER/TOTAL_PAGES*", "NAME")
+        # Returns: "*PAGE_NUMBER/TOTAL_PAGES*"
+        ```
+
+    Args:
+        string: Template string with placeholders.
+        placeholder: Placeholder to remove.
+
+    Returns:
+        Template without the placeholder and its separator.
+    """
+    word = rf"\b{re.escape(placeholder)}\b"
+    string = re.sub(rf"{word}{placeholder_separator_pattern}(?=\w)", "", string)
+    return re.sub(rf"{placeholder_separator_pattern}{word}", "", string)
+
+
 def clean_url(url: str | pydantic.HttpUrl) -> str:
     """Remove protocol and trailing slashes from URL.
 

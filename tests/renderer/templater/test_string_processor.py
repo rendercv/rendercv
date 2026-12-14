@@ -7,6 +7,7 @@ from rendercv.renderer.templater.string_processor import (
     build_keyword_matcher_pattern,
     clean_url,
     make_keywords_bold,
+    remove_placeholder,
     substitute_placeholders,
 )
 
@@ -154,6 +155,29 @@ class TestSubstitutePlaceholders:
         result = substitute_placeholders(template, placeholders)
         for key in placeholders:
             assert key not in result
+
+
+class TestRemovePlaceholder:
+    @pytest.mark.parametrize(
+        ("string", "expected_string"),
+        [
+            ("*NAME -- PAGE_NUMBER/TOTAL_PAGES*", "*PAGE_NUMBER/TOTAL_PAGES*"),
+            ("NAME - CV", "CV"),
+            ("NAME | Page PAGE_NUMBER", "Page PAGE_NUMBER"),
+            (
+                "Page PAGE_NUMBER of TOTAL_PAGES | NAME",
+                "Page PAGE_NUMBER of TOTAL_PAGES",
+            ),
+            ("*Page PAGE_NUMBER -- NAME*", "*Page PAGE_NUMBER*"),
+            ("LAST_UPDATED CURRENT_DATE by NAME", "LAST_UPDATED CURRENT_DATE by"),
+            ("CV of NAME (CURRENT_DATE)", "CV of (CURRENT_DATE)"),
+            ("NAME", ""),
+            ("MONTH_NAME YEAR", "MONTH_NAME YEAR"),
+            ("No placeholders here.", "No placeholders here."),
+        ],
+    )
+    def test_returns_expected_output(self, string, expected_string):
+        assert remove_placeholder(string, "NAME") == expected_string
 
 
 class TestCleanUrl:

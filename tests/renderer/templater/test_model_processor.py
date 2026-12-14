@@ -204,6 +204,22 @@ class TestProcessModel:
 
         assert result.settings.pdf_title == "John Doe - Resume 2024"
 
+    @pytest.mark.parametrize("cv_data", [{}, {"name": ""}, {"name": "  "}])
+    def test_cv_without_a_name_leaves_name_out_of_title_and_footer(self, cv_data):
+        cv = Cv.model_validate(cv_data)
+        rendercv_model = RenderCVModel(
+            cv=cv, settings=Settings(current_date=Date(2024, 3, 15))
+        )
+
+        result = process_model(rendercv_model, "typst")
+
+        assert result.cv._plain_name == cv_data.get("name", "")
+        assert result.settings.pdf_title == "CV"
+        assert (
+            result.cv._footer == "context { [#emph[#str(here().page())\\/"
+            "#str(counter(page).final().first())]] }"
+        )
+
 
 class TestDownloadPhotoFromUrl:
     def test_skips_when_photo_is_none(self):

@@ -17,6 +17,7 @@ from .markdown_parser import markdown_to_typst
 from .string_processor import (
     apply_string_processors,
     make_keywords_bold,
+    remove_placeholder,
     substitute_placeholders,
 )
 
@@ -85,7 +86,7 @@ def process_model(
     if file_type == "typst":
         string_processors.extend([markdown_to_typst])
 
-    rendercv_model.cv._plain_name = rendercv_model.cv.name
+    rendercv_model.cv._plain_name = rendercv_model.cv.name or ""
     rendercv_model.cv.name = apply_string_processors(
         rendercv_model.cv.name, string_processors
     )
@@ -117,13 +118,16 @@ def process_model(
             locale=rendercv_model.locale,
             single_date_template=rendercv_model.design.templates.single_date,
         ),
-        "NAME": rendercv_model.cv._plain_name or "",
+        "NAME": rendercv_model.cv._plain_name,
         **build_date_placeholders(
             rendercv_model.settings._resolved_current_date, locale=rendercv_model.locale
         ),
     }
+    pdf_title = rendercv_model.settings.pdf_title
+    if not rendercv_model.cv._plain_name.strip():
+        pdf_title = remove_placeholder(pdf_title, "NAME")
     rendercv_model.settings.pdf_title = substitute_placeholders(
-        rendercv_model.settings.pdf_title, pdf_title_placeholders
+        pdf_title, pdf_title_placeholders
     )
 
     if rendercv_model.cv.sections is None:

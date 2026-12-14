@@ -117,7 +117,7 @@ class Cv(BaseModelWithoutExtraKeys):
         ],
     )
 
-    _plain_name: str | None = pydantic.PrivateAttr()
+    _plain_name: str = pydantic.PrivateAttr()
     _connections: list[str] = pydantic.PrivateAttr()
     _top_note: str = pydantic.PrivateAttr()
     _footer: str = pydantic.PrivateAttr()

@@ -237,9 +237,11 @@ def test_non_string_and_special_name_extras_render_literal_fallback(
     ("entry", "template_name", "main_column", "processed_literal"),
     [
         (
-            "      - title: T\n"
-            "        authors: [A]\n"
-            "        url: https://example.com/path\n",
+            (
+                "      - title: T\n"
+                "        authors: [A]\n"
+                "        url: https://example.com/path\n"
+            ),
             "publication_entry",
             "TITLE AUTHORS URL",
             r'T A #link("https://example.com/path")[example.com\/path]',
@@ -279,3 +281,20 @@ def test_declared_special_fields_keep_normal_processing(
     typst = render_entry_with_template(entry, template_name, main_column)
 
     assert processed_literal in typst
+
+
+@pytest.mark.parametrize(
+    ("cv", "author"),
+    [("  headline: A\n", ""), ("  name: ''\n", ""), ("  name: '  '\n", "  ")],
+)
+def test_cv_without_a_name_has_a_clean_footer_and_pdf_title(
+    cv: str, author: str
+) -> None:
+    _, model = build_rendercv_dictionary_and_model("cv:\n" + cv)
+    typst = render_full_template(model, "typst")
+    assert f'  name: "{author}",\n' in typst
+    assert '  title: "CV",\n' in typst
+    assert (
+        "  footer: context { [#emph[#str(here().page())\\/"
+        "#str(counter(page).final().first())]] },\n" in typst
+    )
